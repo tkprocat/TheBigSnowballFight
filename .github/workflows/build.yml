@@ -57,3 +57,15 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Ask the server to pull the new image now. If this fails, its hourly update check picks the image up instead.
+      - name: Update the live game
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 3 --retry-all-errors \
+            -H "X-Deploy-Key: $DEPLOY_KEY" -H 'Content-Type: application/json' \
+            -d '{"app":"thebigsnowballfight"}' "$DEPLOY_URL"
